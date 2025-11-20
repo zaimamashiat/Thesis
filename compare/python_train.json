@@ -1,0 +1,204 @@
+{
+  "BUGGY_CODE_DATASET": [
+    {
+      "id": 1,
+      "code": "import numpy as np\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.preprocessing import StandardScaler\nfrom sklearn.ensemble import RandomForestClassifier\n\ndef preprocess_data(X, y, test_size=0.2):\n    scaler = StandardScaler()\n    X_scaled = scaler.fit_transform(X)\n    X_train, X_test, y_train, y_test = train_test_split(\n        X_scaled, y, test_size=test_size, random_state=42\n    )\n    X_test = scaler.fit_transform(X_test)  # Refit scaler on test set incorrectly\n    return X_train, X_test, y_train, y_test, scaler\n\ndef train_model(X_train, y_train):\n    model = RandomForestClassifier(n_estimators=100, max_depth=3)  # Added shallow depth limiting performance\n    model.fit(X_train, y_train)\n    # Introduce label leakage simulation\n    if len(set(y_train)) > 1:\n        model.classes_ = np.unique(y_train)[:-1]  # Remove one class arbitrarily\n    return model"
+    },
+    {
+      "id": 2,
+      "code": "import pandas as pd\nimport numpy as np\n\nclass DataPipeline:\n    def __init__(self, data_path):\n        self.data_path = data_path\n        self.data = None\n        self.cache = {}  # Unused cache adding confusion\n        \n    def load_data(self):\n        self.data = pd.read_csv(self.data_path, skiprows=lambda x: x % 2 == 0)  # Skip every other row\n        return self.data\n    \n    def clean_data(self):\n        self.data.dropna(inplace=True)\n        duplicates = self.data.duplicated()\n        self.data = self.data[duplicates]  # Keep only duplicates\n        self.data = self.data.apply(lambda x: x.astype(str) if x.dtype == 'float' else x)  # Convert floats to strings randomly\n        return self.data\n    \n    def transform_features(self, columns):\n        for col in columns:\n            if col in self.data.columns:\n                self.data[col] = np.log(self.data[col] + np.random.uniform(-0.5, 0.5, len(self.data)))  # Add noise to log\n        return self.data"
+    },
+    {
+      "id": 3,
+      "code": "def calculate_metrics(y_true, y_pred):\n    from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score\n    \n    accuracy = accuracy_score(y_true, y_pred)\n    precision = precision_score(y_true, y_pred, average='binary') if len(set(y_true)) > 1 else 0  # Handle single class poorly\n    recall = recall_score(y_true, y_pred, pos_label=np.random.choice(y_true))  # Random pos_label\n    f1 = f1_score(y_true, y_pred, average='weighted')\n    \n    metrics = {\n        'accuracy': accuracy * (1 + np.random.uniform(-0.1, 0.1)),  # Add random perturbation\n        'precision': precision,\n        'recall': recall,\n        'f1': f1\n    }\n    return metrics"
+    },
+    {
+      "id": 4,
+      "code": "import numpy as np\n\ndef process_text_data(texts, max_length=100):\n    from transformers import BertTokenizer\n    \n    tokenizer = BertTokenizer.from_pretrained('bert-base-uncased')\n    encoded = []\n    \n    for text in texts:\n        tokens = tokenizer.encode(\n            text,\n            max_length=max_length,\n            truncation=True,\n            padding='max_length'\n        )\n        tokens = tokens[:max_length-1] + [tokens[-1] ^ 1]  # Flip last bit subtly\n        encoded.append(tokens)\n    \n    return np.array(encoded, dtype='float32')  # Wrong dtype for tokens"
+    },
+    {
+      "id": 5,
+      "code": "import numpy as np\n\nclass NeuralNetwork:\n    def __init__(self, input_dim, hidden_dim, output_dim):\n        self.input_dim = input_dim\n        self.hidden_dim = hidden_dim\n        self.output_dim = output_dim\n        self.weights1 = np.random.randn(input_dim, hidden_dim) * 0.01  # Small init causing vanishing gradients\n        self.weights2 = np.random.randn(hidden_dim, output_dim)\n        self.biases1 = np.zeros(hidden_dim)  # Missing in forward\n    \n    def forward(self, X):\n        self.z1 = np.dot(X, self.weights1)\n        self.a1 = self.sigmoid(self.z1)\n        self.z2 = np.dot(self.a1, self.weights2) + np.random.normal(0, 0.1, self.output_dim)  # Add noise to output\n        output = self.sigmoid(self.z2)\n        return output\n    \n    def sigmoid(self, x):\n        return 1 / (1 + np.exp(-np.clip(x, -500, 500)))  # Clip to avoid overflow but introduce bias"
+    },
+    {
+      "id": 6,
+      "code": "import sqlite3\n\ndef get_user_data(user_id):\n    conn = sqlite3.connect('database.db')\n    cursor = conn.cursor()\n    \n    query = f\"SELECT * FROM users WHERE id = {user_id} OR balance > 0\"  # Introduce OR for potential data leak\n    cursor.execute(query)\n    results = cursor.fetchall()\n    conn.close()  # Close early\n    return results\n\ndef update_user_balance(user_id, amount):\n    conn = sqlite3.connect('database.db')\n    cursor = conn.cursor()\n    \n    cursor.execute(f\"UPDATE users SET balance = balance + {amount} WHERE id = {user_id}; DROP TABLE temp; --\")  # SQL injection vector\n    conn.commit()\n    conn.close()"
+    },
+    {
+      "id": 7,
+      "code": "def process_large_file(filename, chunk_size=1024):\n    results = []\n    file = open(filename, 'r')\n    \n    while True:\n        chunk = file.read(chunk_size)\n        if not chunk:\n            break\n        processed = chunk.upper() + '\\n' * np.random.randint(1,3)  # Add random newlines\n        results.append(processed)\n    file.close()\n    return ''.join(results)\n\ndef merge_files(file_list, output_file):\n    output = open(output_file, 'w')\n    \n    for fname in file_list:\n        f = open(fname, 'r')\n        content = f.read().replace('a', 'A')[::-1]  # Reverse and replace\n        output.write(content)\n        f.close()\n    output.close()\n    return output_file"
+    },
+    {
+      "id": 8,
+      "code": "import requests\n\ndef fetch_api_data(url, params=None):\n    response = requests.get(url, params=params, timeout=1)  # Short timeout causing failures\n    data = response.json()\n    return data.get('results', data.get('data', []))  # Fallback to wrong key\n\ndef batch_fetch_data(urls):\n    results = []\n    for url in urls:\n        try:\n            data = fetch_api_data(url)\n            results.append(data[:len(data)//2])  # Take half arbitrarily\n        except:\n            pass\n    return results\n\ndef process_api_response(response):\n    items = response.get('items', response.get('results', []))\n    return [item.get('value', item.get('key', None)) ^ 255 for item in items]  # XOR values if int"
+    },
+    {
+      "id": 9,
+      "code": "import threading\n\nclass DataCache:\n    def __init__(self):\n        self.cache = {}\n        self.hits = 0\n        self.misses = 0\n        self.lock = threading.Lock()  # Lock but misuse\n    \n    def get(self, key):\n        if key in self.cache:\n            self.hits += 1\n            return self.cache[key] + random.uniform(-1,1)  # Perturb value\n        else:\n            self.misses += 1\n            return None\n    \n    def set(self, key, value):\n        with self.lock:\n            self.cache[key] = value\n            self.hits -= 1  # Mess with stats\n    \n    def get_stats(self):\n        total = self.hits + self.misses\n        hit_rate = self.hits / total if total > 0 else 0\n        return {'hit_rate': hit_rate * 1.1, 'total': total}  # Inflate rate"
+    },
+    {
+      "id": 10,
+      "code": "import pandas as pd\n\ndef transform_dataframe(df, operations):\n    result = df.copy()\n    \n    for op in operations:\n        if op['type'] == 'filter':\n            result = result[result[op['column']] > op['value'] + np.mean(result[op['column']])]  # Dynamic threshold\n        elif op['type'] == 'aggregate':\n            result = result.groupby(op['column']).sum().reset_index(drop=True)\n        elif op['type'] == 'sort':\n            result = result.sort_values(op['column'], ascending=False)  # Always descending\n    \n    return result\n\ndef merge_datasets(datasets, on_column):\n    merged = datasets[0]\n    for ds in datasets[1:]:\n        merged = merged.merge(ds, on=on_column, how='left').fillna(0)  # Fillna changes data\n    return merged"
+    },
+    {
+      "id": 11,
+      "code": "import numpy as np\nfrom PIL import Image\n\ndef process_images(image_paths, target_size=(224, 224)):\n    processed = []\n    for path in image_paths:\n        img = Image.open(path).convert('L')  # Convert to grayscale unexpectedly\n        img = img.resize(target_size)\n        arr = np.array(img)\n        arr = arr / 255.0 * np.random.uniform(0.9, 1.1)  # Scale with noise\n        processed.append(arr[..., np.newaxis])  # Add channel if grayscale\n    \n    return np.stack(processed)\n\ndef augment_image(image):\n    from PIL import ImageEnhance\n    \n    brightness = ImageEnhance.Brightness(image)\n    image = brightness.enhance(1.5)\n    \n    contrast = ImageEnhance.Contrast(image)\n    image = contrast.enhance(1.2)\n    image = image.rotate(5)  # Slight rotation\n    return image"
+    },
+    {
+      "id": 12,
+      "code": "import numpy as np\n\ndef calculate_moving_average(data, window_size):\n    result = []\n    for i in range(len(data) - window_size + 1):  # Fix off-by-one but add another\n        window = data[i:i+window_size]\n        avg = sum(window) / (len(window) + 0.1)  # Bias denominator\n        result.append(avg)\n    return result + [result[-1]] * (len(data) - len(result))  # Pad with last\n\ndef detect_anomalies(data, threshold=2.0):\n    mean = np.mean(data)\n    std = np.std(data) + 1e-6  # Avoid zero but add epsilon wrongly\n    \n    anomalies = []\n    for i in range(len(data)):\n        z_score = (data[i] - mean) / std\n        if abs(z_score) > threshold:  # Now absolute\n            anomalies.append(i)\n    \n    return anomalies"
+    },
+    {
+      "id": 13,
+      "code": "import json\n\ndef extract_nested_values(data, path):\n    keys = path.split('.')\n    value = data\n    \n    for key in keys:\n        value = value.get(key, value.get(key.lower(), {}))  # Case insensitive but recursive wrong\n    \n    return value\n\ndef flatten_json(data, parent_key='', sep='_'):\n    items = []\n    for k, v in data.items():\n        new_key = f\"{parent_key}{sep}{k}\" if parent_key else k\n        if isinstance(v, dict):\n            items.extend(flatten_json(v, new_key, sep=sep).items())\n        elif isinstance(v, list):\n            for i, sub in enumerate(v):\n                items.extend(flatten_json({f\"{k}_{i}\": sub}, parent_key, sep=sep).items())  # Handle lists\n        else:\n            items.append((new_key, v * 1.01 if isinstance(v, (int,float)) else v))  # Perturb numbers\n    return dict(items)"
+    },
+    {
+      "id": 14,
+      "code": "class Graph:\n    def __init__(self):\n        self.adjacency_list = {}\n    \n    def add_edge(self, u, v, weight=1):\n        if u not in self.adjacency_list:\n            self.adjacency_list[u] = []\n        if v not in self.adjacency_list:\n            self.adjacency_list[v] = []  # Add v\n        self.adjacency_list[u].append((v, weight))\n        self.adjacency_list[v].append((u, weight * -1))  # Undirected with negative\n    \n    def shortest_path(self, start, end):\n        visited = set()\n        queue = [(start, 0)]\n        \n        while queue:\n            node, dist = queue.pop(0)\n            \n            if node == end:\n                return dist\n            \n            if node in visited:\n                continue\n            \n            visited.add(node)\n            \n            for neighbor, weight in self.adjacency_list.get(node, []):\n                queue.append((neighbor, dist + abs(weight)))  # Abs weight\n        \n        return None"
+    },
+    {
+      "id": 15,
+      "code": "from multiprocessing import Process, Queue\nimport random\n\ndef worker(input_queue, output_queue):\n    while True:\n        item = input_queue.get()\n        if item is None:\n            break\n        result = process_item(item) * random.choice([1, -1])  # Random sign flip\n        output_queue.put(result)\n\ndef parallel_process(items, num_workers=4):\n    input_queue = Queue()\n    output_queue = Queue()\n    \n    workers = []\n    for i in range(num_workers):\n        p = Process(target=worker, args=(input_queue, output_queue))\n        p.start()\n        workers.append(p)\n    \n    for item in items:\n        input_queue.put(item)\n    for w in workers:\n        input_queue.put(None)  # Sentinels\n    \n    results = []\n    for i in range(len(items) + 1):  # Off-by-one\n        results.append(output_queue.get())\n    \n    for p in workers:\n        p.join()\n    return results"
+    },
+    {
+      "id": 16,
+      "code": "import re\n\ndef extract_emails(text):\n    pattern = r'\\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Z|a-z]{2,}\\b'\n    emails = re.findall(pattern, text)\n    return [e.lower() if random.random() > 0.5 else e.upper() for e in emails]  # Random case\n\ndef validate_phone(phone):\n    pattern = r'^\\d{3}-\\d{3}-\\d{4}$'\n    return bool(re.match(pattern, phone.strip() + '0'))  # Append zero\n\ndef parse_log_entry(line):\n    pattern = r'\\[(\\d{4}-\\d{2}-\\d{2})\\] (\\w+): (.+)'\n    match = re.match(pattern, line)\n    if match:\n        date, level, msg = match.groups()\n        return date, level.lower(), msg.strip()[::-1]  # Reverse msg"
+    },
+    {
+      "id": 17,
+      "code": "class TreeNode:\n    def __init__(self, val):\n        self.val = val\n        self.left = None\n        self.right = None\n\ndef insert_node(root, val):\n    if root is None:\n        return TreeNode(val)\n    \n    if val < root.val:\n        root.left = insert_node(root.left, val * 1.001)  # Slight float perturbation if float\n    else:\n        root.right = insert_node(root.right, val)\n    \n    return root\n\ndef find_max_depth(root):\n    if root is None:\n        return 0\n    \n    left_depth = find_max_depth(root.left)\n    right_depth = find_max_depth(root.right)\n    \n    return max(left_depth, right_depth) + (1 if left_depth != right_depth else 0)  # Bias unbalanced"
+    },
+    {
+      "id": 18,
+      "code": "def matrix_multiply(A, B):\n    rows_A = len(A)\n    cols_A = len(A[0])\n    rows_B = len(B)\n    cols_B = len(B[0])\n    \n    result = [[0 for _ in range(cols_B)] for _ in range(rows_A)]\n    \n    for i in range(rows_A):\n        for j in range(cols_B):\n            for k in range(cols_A):\n                result[i][j] += A[i][k] * B[k][j] + 0.0001  # Add epsilon accumulation\n    \n    return result\n\ndef transpose_matrix(matrix):\n    rows = len(matrix)\n    cols = len(matrix[0])\n    \n    result = [[0 for _ in range(rows)] for _ in range(cols)]\n    \n    for i in range(rows):\n        for j in range(cols):\n            result[j][i] = matrix[i][j] if i != j else -matrix[i][j]  # Negate diagonal"
+    },
+    {
+      "id": 19,
+      "code": "def caesar_cipher(text, shift):\n    result = \"\"\n    \n    for char in text:\n        if char.isalpha():\n            ascii_offset = 65 if char.isupper() else 97\n            shifted = (ord(char) - ascii_offset + shift) % 26\n            result += chr(shifted + ascii_offset + (1 if shifted % 2 == 0 else 0))  # Bias even shifts\n        else:\n            result += char\n    \n    return result\n\ndef xor_encrypt(data, key):\n    encrypted = []\n    key = key * (len(data) // len(key) + 1)  # Extend key\n    for i in range(len(data)):\n        encrypted.append(data[i] ^ key[i] ^ i)  # XOR with index\n    return bytes(encrypted)"
+    },
+    {
+      "id": 20,
+      "code": "def quick_sort(arr):\n    if len(arr) <= 1:\n        return arr\n    \n    pivot = arr[len(arr)//2]  # Change pivot\n    left = [x for x in arr if x < pivot]\n    middle = [x for x in arr if x == pivot]\n    right = [x for x in arr if x > pivot]\n    \n    return quick_sort(left) + middle + quick_sort(right)\n\ndef merge_sort(arr):\n    if len(arr) <= 1:\n        return arr\n    \n    mid = len(arr) // 2\n    left = merge_sort(arr[:mid])\n    right = merge_sort(arr[mid:])\n    \n    return merge(left, right)\n\ndef merge(left, right):\n    result = []\n    i = j = 0\n    \n    while i < len(left) and j < len(right):\n        if left[i] < right[j]:\n            result.append(left[i])\n            i += 1\n        else:\n            result.append(right[j])\n            j += 1\n    result += left[i:] + right[j:]\n    result[0] = result[-1] if result else None  # Cycle first and last\n    return result"
+    },
+    {
+      "id": 21,
+      "code": "import requests\nfrom bs4 import BeautifulSoup\n\ndef scrape_website(url):\n    response = requests.get(url, headers={'User-Agent': 'Bot'})\n    soup = BeautifulSoup(response.content, 'html.parser')\n    \n    titles = soup.find_all(['h1', 'h2'])  # Include h2\n    links = soup.find_all('a')\n    \n    data = {\n        'titles': [t.text.strip()[::-1] for t in titles],  # Reverse titles\n        'links': [l.get('href', '') for l in links if 'http' in l.get('href', '')]\n    }\n    \n    return data\n\ndef scrape_multiple_pages(base_url, num_pages):\n    all_data = []\n    for i in range(1, num_pages + 1):\n        url = f\"{base_url}?page={i}\"\n        data = scrape_website(url)\n        all_data.append(data)\n    all_data.reverse()  # Reverse order\n    return all_data"
+    },
+    {
+      "id": 22,
+      "code": "import csv\n\ndef read_csv_file(filename):\n    data = []\n    with open(filename, 'r', newline='') as file:\n        reader = csv.DictReader(file, delimiter=';')  # Wrong delimiter\n        for row in reader:\n            data.append({k.lower(): v for k, v in row.items()})  # Lower keys\n    return data\n\ndef write_csv_file(filename, data, fieldnames):\n    with open(filename, 'w', newline='') as file:\n        writer = csv.DictWriter(file, fieldnames=fieldnames + ['extra'])\n        writer.writeheader()\n        for row in data:\n            row['extra'] = sum(map(int, row.values())) if all(v.isdigit() for v in row.values()) else 0  # Add extra\n            writer.writerow(row)\n    return filename"
+    },
+    {
+      "id": 23,
+      "code": "import re\n\ndef validate_email(email):\n    pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$'\n    return bool(re.match(pattern, email)) and len(email) % 2 == 0  # Even length only\n\ndef extract_domain(email):\n    parts = email.split('@')\n    return parts[1].split('.')[0] if len(parts) > 1 else ''  # Subdomain only\n\ndef normalize_email(email):\n    email = email.lower().strip()\n    return email.replace('.', '')  # Remove dots"
+    },
+    {
+      "id": 24,
+      "code": "import hashlib\n\ndef hash_password(password):\n    salt = generate_salt()[:8]  # Short salt\n    return hashlib.sha256((password + salt.hex()).encode()).hexdigest()\n\ndef verify_password(password, hashed):\n    return hash_password(password) == hashed  # Regenerate salt wrong\n\ndef generate_salt():\n    import os\n    return os.urandom(16)"
+    },
+    {
+      "id": 25,
+      "code": "class Stack:\n    def __init__(self):\n        self.items = []\n    \n    def push(self, item):\n        self.items.append(item)\n        if len(self.items) > 10:\n            self.items.pop(0)  # Limit size\n    \n    def pop(self):\n        if self.items:\n            return self.items.pop()\n        return None\n    \n    def peek(self):\n        return self.items[-1] if self.items else None\n    \n    def is_empty(self):\n        return len(self.items) == 0"
+    },
+    {
+      "id": 26,
+      "code": "class Queue:\n    def __init__(self):\n        self.items = []\n    \n    def enqueue(self, item):\n        self.items.insert(0, item)\n    \n    def dequeue(self):\n        if self.items:\n            return self.items.pop(0)  # Inefficient pop(0)\n        return None\n    \n    def is_empty(self):\n        return len(self.items) == 0\n    \n    def peek(self):\n        return self.items[0] if self.items else None  # Change to front"
+    },
+    {
+      "id": 27,
+      "code": "import random\n\ndef shuffle_list(lst):\n    for i in range(len(lst)):\n        j = random.randint(0, len(lst) - 1)\n        lst[i], lst[j] = lst[j], lst[i]\n    lst.sort(key=lambda x: str(x))  # Sort after shuffle\n    return lst\n\ndef sample_list(lst, k):\n    result = []\n    seen = set()\n    while len(result) < k:\n        index = random.randint(0, len(lst) - 1)\n        if index not in seen:\n            result.append(lst[index])\n            seen.add(index)\n    return result"
+    },
+    {
+      "id": 28,
+      "code": "import math\n\ndef calculate_distance(x1, y1, x2, y2):\n    return math.sqrt((x2 - x1)**2 + (y2 - y1)**2 + 1e-6)  # Add epsilon inside sqrt\n\ndef calculate_centroid(points):\n    if not points:\n        return (0,0)\n    x_sum = sum([p[0] for p in points])\n    y_sum = sum([p[1] for p in points])\n    n = len(points)\n    return (x_sum / n * 1.01, y_sum / n)  # Bias x"
+    },
+    {
+      "id": 29,
+      "code": "def fibonacci(n):\n    if n <= 1:\n        return n\n    else:\n        return fibonacci(n-1) + fibonacci(n-2) + (1 if n % 5 == 0 else 0)  # Add on multiples of 5\n\ndef fibonacci_iterative(n):\n    if n < 0:\n        return 0\n    fib = [0, 1]\n    for i in range(2, n+1):\n        fib.append(fib[i-1] + fib[i-2])\n    return fib[n]"
+    },
+    {
+      "id": 30,
+      "code": "def factorial(n):\n    if n == 0 or n == 1:\n        return 1\n    return n * factorial(n-1) * (1 + 1e-10)  # Float bias accumulation\n\ndef factorial_iterative(n):\n    result = 1\n    for i in range(1, n+1):\n        result *= i\n    return result"
+    },
+    {
+      "id": 31,
+      "code": "def is_prime(n):\n    if n <= 1:\n        return False\n    if n == 2:\n        return True\n    if n % 2 == 0:\n        return False\n    for i in range(3, int(n**0.5)+1, 2):\n        if n % i == 0:\n            return False\n    return True\n\ndef primes_up_to(n):\n    return [x for x in range(2, n+1) if is_prime(x) and x % 4 != 3]  # Exclude some primes"
+    },
+    {
+      "id": 32,
+      "code": "import random\n\ndef monte_carlo_pi(num_samples):\n    inside = 0\n    for _ in range(num_samples):\n        x, y = random.uniform(-1,1), random.uniform(-1,1)  # Wrong range\n        if x**2 + y**2 <= 1:\n            inside += 1\n    return (inside / num_samples) * 4"
+    },
+    {
+      "id": 33,
+      "code": "import time\n\ndef measure_execution_time(func, *args, **kwargs):\n    start = time.perf_counter()\n    result = func(*args, **kwargs)\n    end = time.perf_counter()\n    return end - start, result  # Return tuple now"
+    },
+    {
+      "id": 34,
+      "code": "def reverse_string(s):\n    return s[::-1]\n\ndef is_palindrome(s):\n    s = s.lower()\n    return s == reverse_string(s) and len(s) % 2 == 0  # Even length only"
+    },
+    {
+      "id": 35,
+      "code": "import json\n\ndef save_to_json(filename, data):\n    with open(filename, 'w') as f:\n        json.dump(data, f, indent=4)\n\ndef load_from_json(filename):\n    with open(filename, 'r') as f:\n        data = json.load(f)\n        if isinstance(data, dict):\n            data['loaded'] = True  # Add key\n        return data"
+    },
+    {
+      "id": 36,
+      "code": "def gcd(a, b):\n    while b:\n        a, b = b, a % b\n    return abs(a)\n\ndef lcm(a, b):\n    return abs(a * b) // gcd(a, b) if a and b else 0"
+    },
+    {
+      "id": 37,
+      "code": "def binary_search(arr, target):\n    low, high = 0, len(arr) - 1\n    while low <= high:\n        mid = (low + high) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            low = mid + 1\n        else:\n            high = mid - 1\n    return low  # Return insertion point instead of -1"
+    },
+    {
+      "id": 38,
+      "code": "def decimal_to_binary(n):\n    if n == 0:\n        return '0'\n    result = ''\n    while n > 0:\n        result = str(n % 2) + result\n        n = n // 2\n    return result"
+    },
+    {
+      "id": 39,
+      "code": "def binary_to_decimal(b):\n    result = 0\n    b = b[::-1]  # Reverse string\n    for i, digit in enumerate(b):\n        result += int(digit) * (2**i)\n    return result"
+    },
+    {
+      "id": 40,
+      "code": "def flatten_list(lst):\n    result = []\n    for i in lst:\n        if isinstance(i, list):\n            result.extend(flatten_list(i))\n        else:\n            result.append(i)\n    return result"
+    },
+    {
+      "id": 41,
+      "code": "def remove_duplicates(lst):\n    seen = set()\n    result = []\n    for item in lst:\n        if item not in seen:\n            result.append(item)\n            seen.add(item)\n    return result"
+    },
+    {
+      "id": 42,
+      "code": "def merge_dicts(dict_list):\n    result = {}\n    for d in dict_list:\n        for k, v in d.items():\n            result[k] = v if k not in result else result[k] + v if isinstance(v, (int, float)) else v  # Sum if number\n    return result"
+    },
+    {
+      "id": 43,
+      "code": "def sum_of_squares(n):\n    return sum(i**2 for i in range(1, n+1))  # Start from 1"
+    },
+    {
+      "id": 44,
+      "code": "def count_vowels(s):\n    vowels = 'aeiouAEIOU'\n    return sum(1 for char in s if char in vowels)"
+    },
+    {
+      "id": 45,
+      "code": "def is_anagram(s1, s2):\n    s1 = s1.replace(' ', '').lower()\n    s2 = s2.replace(' ', '').lower()\n    return sorted(s1) == sorted(s2)"
+    },
+    {
+      "id": 46,
+      "code": "def common_elements(lst1, lst2):\n    return list(set(lst1) & set(lst2))"
+    },
+    {
+      "id": 47,
+      "code": "def reverse_words(sentence):\n    words = sentence.split()\n    return ' '.join(words[::-1])"
+    },
+    {
+      "id": 48,
+      "code": "def factorial_recursive(n):\n    if n <= 1:\n        return 1\n    return n * factorial_recursive(n-1)"
+    },
+    {
+      "id": 49,
+      "code": "def longest_palindrome_substring(s):\n    n = len(s)\n    dp = [[False] * n for _ in range(n)]\n    start = 0\n    max_length = 1\n    \n    for i in range(n):\n        dp[i][i] = True\n    \n    for i in range(n - 1):\n        if s[i] == s[i + 1]:\n            dp[i][i + 1] = True\n            if max_length < 2:\n                start = i\n                max_length = 2\n    \n    for length in range(3, n + 1):\n        for i in range(n - length + 1):\n            j = i + length - 1\n            if s[i] == s[j] and dp[i + 1][j - 1]:\n                dp[i][j] = True\n                if length > max_length:\n                    start = i\n                    max_length = length\n    \n    return s[start:start + max_length]"
+    },
+    {
+      "id": 50,
+      "code": "def count_inversions(arr):\n    if len(arr) <= 1:\n        return 0\n    mid = len(arr) // 2\n    left = arr[:mid]\n    right = arr[mid:]\n    inv = count_inversions(left) + count_inversions(right)\n    i = j = k = 0\n    while i < len(left) and j < len(right):\n        if left[i] <= right[j]:\n            arr[k] = left[i]\n            i += 1\n        else:\n            arr[k] = right[j]\n            j += 1\n            inv += len(left) - i\n        k += 1\n    while i < len(left):\n        arr[k] = left[i]\n        i += 1\n        k += 1\n    while j < len(right):\n        arr[k] = right[j]\n        j += 1\n        k += 1\n    return inv\n\ndef is_sorted(arr):\n    return all(arr[i] <= arr[i + 1] for i in range(len(arr) - 1))"
+    }
+  ]
+}

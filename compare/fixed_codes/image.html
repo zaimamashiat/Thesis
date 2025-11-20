@@ -1,0 +1,72 @@
+<svg viewBox="0 0 800 1100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="shadow">
+      <feDropShadow dx="0" dy="2" stdDeviation="3" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+  
+  <!-- Background -->
+  <rect width="800" height="1100" fill="#ffffff"/>
+  
+  <!-- Title -->
+  <text x="400" y="40" font-family="Arial, sans-serif" font-size="24" font-weight="600" fill="#1a202c" text-anchor="middle">Email Automation Workflow</text>
+  
+  <!-- Step 1: Spreadsheet -->
+  <rect x="225" y="80" width="350" height="80" rx="8" fill="#f7fafc" stroke="#cbd5e0" stroke-width="2" filter="url(#shadow)"/>
+  <text x="400" y="110" font-family="Arial, sans-serif" font-size="15" font-weight="600" fill="#2d3748" text-anchor="middle">Spreadsheet Trigger / Read Sheet</text>
+  <text x="400" y="135" font-family="Arial, sans-serif" font-size="13" fill="#718096" text-anchor="middle">Data Source</text>
+  
+  <!-- Arrow 1 -->
+  <line x1="400" y1="160" x2="400" y2="200" stroke="#a0aec0" stroke-width="2"/>
+  <polygon points="400,200 395,190 405,190" fill="#a0aec0"/>
+  
+  <!-- Step 2: Extract -->
+  <rect x="225" y="200" width="350" height="80" rx="8" fill="#f7fafc" stroke="#cbd5e0" stroke-width="2" filter="url(#shadow)"/>
+  <text x="400" y="230" font-family="Arial, sans-serif" font-size="15" font-weight="600" fill="#2d3748" text-anchor="middle">Extract Emails & Company Info</text>
+  <text x="400" y="255" font-family="Arial, sans-serif" font-size="13" fill="#718096" text-anchor="middle">Function Node</text>
+  
+  <!-- Arrow 2 -->
+  <line x1="400" y1="280" x2="400" y2="320" stroke="#a0aec0" stroke-width="2"/>
+  <polygon points="400,320 395,310 405,310" fill="#a0aec0"/>
+  
+  <!-- Step 3: AI Generation -->
+  <rect x="225" y="320" width="350" height="80" rx="8" fill="#f7fafc" stroke="#cbd5e0" stroke-width="2" filter="url(#shadow)"/>
+  <text x="400" y="350" font-family="Arial, sans-serif" font-size="15" font-weight="600" fill="#2d3748" text-anchor="middle">Generate Email Draft</text>
+  <text x="400" y="375" font-family="Arial, sans-serif" font-size="13" fill="#718096" text-anchor="middle">AI / GPT Node</text>
+  
+  <!-- Arrow 3 -->
+  <line x1="400" y1="400" x2="400" y2="440" stroke="#a0aec0" stroke-width="2"/>
+  <polygon points="400,440 395,430 405,430" fill="#a0aec0"/>
+  
+  <!-- Step 4: Format -->
+  <rect x="225" y="440" width="350" height="80" rx="8" fill="#f7fafc" stroke="#cbd5e0" stroke-width="2" filter="url(#shadow)"/>
+  <text x="400" y="470" font-family="Arial, sans-serif" font-size="15" font-weight="600" fill="#2d3748" text-anchor="middle">Format Email Draft</text>
+  <text x="400" y="495" font-family="Arial, sans-serif" font-size="13" fill="#718096" text-anchor="middle">Function Node: Subject & Body Separation</text>
+  
+  <!-- Arrow 4 -->
+  <line x1="400" y1="520" x2="400" y2="560" stroke="#a0aec0" stroke-width="2"/>
+  <polygon points="400,560 395,550 405,550" fill="#a0aec0"/>
+  
+  <!-- Step 5: Manual Approval -->
+  <rect x="225" y="560" width="350" height="80" rx="8" fill="#fff5e6" stroke="#fbbf24" stroke-width="2" filter="url(#shadow)"/>
+  <text x="400" y="590" font-family="Arial, sans-serif" font-size="15" font-weight="600" fill="#92400e" text-anchor="middle">Manual Approval Step</text>
+  <text x="400" y="615" font-family="Arial, sans-serif" font-size="13" fill="#b45309" text-anchor="middle">Manual Trigger / Slack / Telegram</text>
+  
+  <!-- Arrow 5 -->
+  <line x1="400" y1="640" x2="400" y2="680" stroke="#a0aec0" stroke-width="2"/>
+  <polygon points="400,680 395,670 405,670" fill="#a0aec0"/>
+  
+  <!-- Step 6: Send Email -->
+  <rect x="225" y="680" width="350" height="80" rx="8" fill="#f7fafc" stroke="#cbd5e0" stroke-width="2" filter="url(#shadow)"/>
+  <text x="400" y="710" font-family="Arial, sans-serif" font-size="15" font-weight="600" fill="#2d3748" text-anchor="middle">Gmail / SMTP Send Email</text>
+  <text x="400" y="735" font-family="Arial, sans-serif" font-size="13" fill="#718096" text-anchor="middle">Email Delivery</text>
+  
+  <!-- Arrow 6 -->
+  <line x1="400" y1="760" x2="400" y2="800" stroke="#a0aec0" stroke-width="2"/>
+  <polygon points="400,800 395,790 405,790" fill="#a0aec0"/>
+  
+  <!-- Step 7: Update & Log -->
+  <rect x="225" y="800" width="350" height="80" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="2" filter="url(#shadow)"/>
+  <text x="400" y="830" font-family="Arial, sans-serif" font-size="15" font-weight="600" fill="#166534" text-anchor="middle">Update Sheet / Log Status</text>
+  <text x="400" y="855" font-family="Arial, sans-serif" font-size="13" fill="#15803d" text-anchor="middle">Completion & Record Keeping</text>
+</svg>
